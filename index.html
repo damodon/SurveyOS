@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SurveyOS — Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=DM+Mono:wght@400;500&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,600;1,9..144,300&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+  /* ── DASHBOARD-SPECIFIC ──────────────────────────────────────── */
+  .dash-hero {
+    text-align: center; padding: 48px 24px 36px;
+    border-bottom: 1px solid var(--border); margin-bottom: 32px;
+  }
+  .dash-hero-title {
+    font-family: var(--display); font-size: 32px; font-weight: 600;
+    color: var(--text); margin-bottom: 8px; line-height: 1.2;
+  }
+  .dash-hero-sub { font-size: 15px; color: var(--text3); max-width: 480px; margin: 0 auto 28px; line-height: 1.6; }
+
+  .search-bar-wrap { max-width: 440px; margin: 0 auto; position: relative; }
+  .search-bar {
+    width: 100%; background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 24px; padding: 11px 20px 11px 44px;
+    font-family: var(--font); font-size: 14px; color: var(--text);
+    outline: none; transition: border-color var(--transition), box-shadow var(--transition);
+  }
+  .search-bar::placeholder { color: var(--text3); }
+  .search-bar:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(79,124,255,.15); }
+  .search-icon { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--text3); font-size: 15px; pointer-events: none; }
+
+  /* Use-case grid */
+  .usecase-section { margin-bottom: 36px; }
+  .usecase-section-title { font-size: 12px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 14px; }
+  .usecase-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+  .usecase-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 18px 16px; cursor: pointer; transition: all var(--transition);
+    display: flex; flex-direction: column; gap: 8px; text-decoration: none;
+  }
+  .usecase-card:hover {
+    border-color: var(--accent); transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(0,0,0,.2);
+  }
+  .usecase-card-icon {
+    width: 36px; height: 36px; border-radius: 9px;
+    display: flex; align-items: center; justify-content: center; font-size: 18px;
+  }
+  .usecase-card-label { font-size: 13.5px; font-weight: 600; color: var(--text); }
+  .usecase-card-desc { font-size: 12px; color: var(--text3); line-height: 1.5; }
+  .usecase-card-time { font-size: 11px; color: var(--text3); margin-top: auto; display: flex; align-items: center; gap: 4px; }
+
+  /* Recent section */
+  .recent-item {
+    display: flex; align-items: center; gap: 14px; padding: 12px 16px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    margin-bottom: 6px; cursor: pointer; transition: all var(--transition); text-decoration: none;
+  }
+  .recent-item:hover { border-color: var(--border2); background: rgba(255,255,255,.01); }
+  .recent-item-icon { width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 17px; flex-shrink: 0; }
+  .recent-item-body { flex: 1; min-width: 0; }
+  .recent-item-title { font-size: 13.5px; font-weight: 600; color: var(--text); margin-bottom: 2px; }
+  .recent-item-meta  { font-size: 12px; color: var(--text3); }
+  .recent-item-right { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+
+  /* Stats strip */
+  .stats-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 32px; }
+  .stats-strip .stat-card { padding: 14px 16px; }
+  .stats-strip .stat-value { font-size: 22px; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <nav id="nav"></nav>
+
+  <div id="main">
+    <div id="nav-restore-bar" class="nav-restore-bar">
+      <span class="sync-dot"></span>Nav is in a separate window. <a onclick="restoreNavInline()">Restore to this window</a>
+    </div>
+
+    <div id="topbar">
+      <button class="topbar-toggle" onclick="toggleNav()" title="Toggle sidebar">☰</button>
+      <span class="topbar-title">Dashboard</span>
+      <div class="topbar-right">
+        <button class="btn btn-secondary btn-sm" id="adv-mode-btn" onclick="toggleAdvMode()">Advanced mode</button>
+        <a href="form-builder.html" class="btn btn-primary btn-sm">+ New Form</a>
+      </div>
+    </div>
+
+    <div id="content">
+
+      <!-- Hero + Search -->
+      <div class="dash-hero">
+        <h1 class="dash-hero-title">What would you like to create?</h1>
+        <p class="dash-hero-sub">Start from a template, or build from scratch. SurveyOS handles everything from quick NPS emails to complex multi-page research forms.</p>
+        <div class="search-bar-wrap">
+          <span class="search-icon">🔍</span>
+          <input class="search-bar" type="text" placeholder="Search templates, e.g. 'NPS', 'onboarding'…" oninput="filterUseCases(this.value)">
+        </div>
+      </div>
+
+      <!-- Stats strip -->
+      <div class="stats-strip" id="stats-strip">
+        <div class="stat-card stat-accent">
+          <div class="stat-label">NPS Score</div>
+          <div class="stat-value nps-score-big positive" style="font-size:28px">+47</div>
+          <div class="stat-delta up">↑ 4 pts this quarter</div>
+        </div>
+        <div class="stat-card stat-accent2">
+          <div class="stat-label">Responses this month</div>
+          <div class="stat-value">12,841</div>
+          <div class="stat-delta up">↑ 18% vs last month</div>
+        </div>
+        <div class="stat-card stat-accent3">
+          <div class="stat-label">Active campaigns</div>
+          <div class="stat-value">3</div>
+          <div class="stat-delta" style="color:var(--text3)">2 scheduled, 1 sending</div>
+        </div>
+        <div class="stat-card stat-warn">
+          <div class="stat-label">Open detractors</div>
+          <div class="stat-value">7</div>
+          <div class="stat-delta" style="color:var(--text3)">Need follow-up</div>
+        </div>
+      </div>
+
+      <!-- Use-case grid -->
+      <div id="usecase-sections">
+
+        <div class="usecase-section" data-group="nps">
+          <div class="usecase-section-title">NPS & Customer Feedback</div>
+          <div class="usecase-grid" id="grid-nps"></div>
+        </div>
+
+        <div class="usecase-section" data-group="forms">
+          <div class="usecase-section-title">Forms & Data Collection</div>
+          <div class="usecase-grid" id="grid-forms"></div>
+        </div>
+
+        <div class="usecase-section" data-group="research">
+          <div class="usecase-section-title">Research & Analysis</div>
+          <div class="usecase-grid" id="grid-research"></div>
+        </div>
+
+      </div>
+
+      <!-- Recent activity -->
+      <div id="recent-section" style="margin-top:36px">
+        <div class="section-header">
+          <div>
+            <div class="section-title">Recent</div>
+            <div class="section-subtitle">Your recently edited forms and campaigns</div>
+          </div>
+        </div>
+        <div id="recent-list"></div>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<script src="state.js"></script>
+<script src="nav.js"></script>
+<script>
+// ── INIT ────────────────────────────────────────────────────────────────
+renderNav('index');
+SyncBus.postMessage({ type: 'page-active', href: 'index.html' });
+
+let advMode = State.get('advMode', false);
+if (advMode) document.getElementById('adv-mode-btn').textContent = 'Simple mode';
+
+function toggleAdvMode() {
+  advMode = !advMode;
+  State.set('advMode', advMode);
+  const btn = document.getElementById('adv-mode-btn');
+  btn.textContent = advMode ? 'Simple mode' : 'Advanced mode';
+  renderUseCases();
+}
+
+// ── USE-CASES DATA ──────────────────────────────────────────────────────
+const USE_CASES = {
+  nps: [
+    {
+      icon: '📊', iconBg: 'rgba(0,212,170,.15)', iconColor: '#00d4aa',
+      label: 'NPS Email Campaign',
+      desc: 'Send a relationship or transactional NPS survey via email to your customer list.',
+      time: '5 min setup',
+      href: 'campaign-new.html?type=nps',
+      tags: ['nps','email','campaign','customer']
+    },
+    {
+      icon: '😊', iconBg: 'rgba(79,124,255,.15)', iconColor: '#4f7cff',
+      label: 'CSAT Survey',
+      desc: 'Measure customer satisfaction after a support interaction or purchase.',
+      time: '3 min setup',
+      href: 'form-builder.html?template=csat',
+      tags: ['csat','satisfaction','support']
+    },
+    {
+      icon: '🎯', iconBg: 'rgba(124,92,252,.15)', iconColor: '#7c5cfc',
+      label: 'Transactional NPS',
+      desc: 'Trigger an NPS survey automatically after key events like onboarding or renewal.',
+      time: '8 min setup',
+      href: 'campaign-new.html?type=transactional',
+      tags: ['nps','transactional','trigger','automation']
+    },
+    {
+      icon: '🔁', iconBg: 'rgba(255,159,74,.15)', iconColor: '#ff9f4a',
+      label: 'Relationship NPS',
+      desc: 'Send recurring NPS surveys on a quarterly or annual cadence.',
+      time: '5 min setup',
+      href: 'campaign-new.html?type=relationship',
+      tags: ['nps','recurring','quarterly']
+    },
+  ],
+  forms: [
+    {
+      icon: '📝', iconBg: 'rgba(79,124,255,.15)', iconColor: '#4f7cff',
+      label: 'Blank Form',
+      desc: 'Start from scratch. Full drag-and-drop builder with 20+ question types.',
+      time: 'Open-ended',
+      href: 'form-builder.html',
+      tags: ['blank','custom','form','builder']
+    },
+    {
+      icon: '🧑‍💼', iconBg: 'rgba(0,212,170,.15)', iconColor: '#00d4aa',
+      label: 'Employee Onboarding',
+      desc: 'Collect equipment preferences, IT setup details, and role information from new hires.',
+      time: '2 min setup',
+      href: 'form-builder.html?template=onboarding',
+      tags: ['hr','onboarding','employee','form']
+    },
+    {
+      icon: '📋', iconBg: 'rgba(255,159,74,.15)', iconColor: '#ff9f4a',
+      label: 'Lead Capture',
+      desc: 'Collect contact details, qualify leads, and route them to your CRM automatically.',
+      time: '3 min setup',
+      href: 'form-builder.html?template=lead',
+      tags: ['lead','marketing','form','contact']
+    },
+    {
+      icon: '🎉', iconBg: 'rgba(124,92,252,.15)', iconColor: '#7c5cfc',
+      label: 'Event Registration',
+      desc: 'Register attendees, collect dietary preferences, and send confirmation emails.',
+      time: '4 min setup',
+      href: 'form-builder.html?template=event',
+      tags: ['event','registration','form']
+    },
+    {
+      icon: '💡', iconBg: 'rgba(0,212,170,.15)', iconColor: '#00d4aa',
+      label: 'Product Feedback',
+      desc: 'Collect structured feedback on features, usability, and overall product experience.',
+      time: '3 min setup',
+      href: 'form-builder.html?template=product',
+      tags: ['product','feedback','form','ux']
+    },
+    {
+      icon: '🏢', iconBg: 'rgba(79,124,255,.15)', iconColor: '#4f7cff',
+      label: 'Customer Intake',
+      desc: 'Onboard new customers with structured questions to set up their account.',
+      time: '4 min setup',
+      href: 'form-builder.html?template=intake',
+      tags: ['intake','onboarding','customer','form']
+    },
+  ],
+  research: [
+    {
+      icon: '📈', iconBg: 'rgba(124,92,252,.15)', iconColor: '#7c5cfc',
+      label: 'Market Research Survey',
+      desc: 'Multi-section survey with branching logic, Likert scales, and matrix questions.',
+      time: '10 min setup',
+      href: 'form-builder.html?template=research',
+      tags: ['research','market','survey','advanced']
+    },
+    {
+      icon: '👥', iconBg: 'rgba(255,159,74,.15)', iconColor: '#ff9f4a',
+      label: 'Employee Engagement',
+      desc: 'Annual or pulse survey to measure team morale, culture, and management effectiveness.',
+      time: '5 min setup',
+      href: 'form-builder.html?template=engagement',
+      tags: ['hr','employee','engagement','pulse']
+    },
+    {
+      icon: '🧪', iconBg: 'rgba(79,124,255,.15)', iconColor: '#4f7cff',
+      label: 'A/B Concept Test',
+      desc: 'Show respondents two options and capture structured preference and feedback data.',
+      time: '6 min setup',
+      href: 'form-builder.html?template=abtest',
+      tags: ['research','ab','test','concept','advanced'],
+      advanced: true
+    },
+  ]
+};
+
+const RECENT_ITEMS = [
+  { icon: '📬', iconBg: 'rgba(0,212,170,.15)', title: 'Q1 Relationship NPS', type: 'Campaign', meta: 'Sent to 4,210 · NPS +47', badge: 'active', badgeClass: 'badge-green', href: 'campaigns.html' },
+  { icon: '📝', iconBg: 'rgba(79,124,255,.15)', title: 'Employee Onboarding Form', type: 'Form', meta: '312 responses · Last edited 2 days ago', badge: 'live', badgeClass: 'badge-green', href: 'form-builder.html' },
+  { icon: '😊', iconBg: 'rgba(124,92,252,.15)', title: 'Support CSAT — March 2026', type: 'Campaign', meta: 'Sent to 1,840 · Avg 4.3/5', badge: 'completed', badgeClass: 'badge-gray', href: 'campaigns.html' },
+  { icon: '💡', iconBg: 'rgba(255,159,74,.15)', title: 'Spring Product Feedback', type: 'Form', meta: '88 responses · Draft', badge: 'draft', badgeClass: 'badge-gray', href: 'form-builder.html' },
+];
+
+// ── RENDER ──────────────────────────────────────────────────────────────
+function renderUseCases(filter = '') {
+  const q = filter.toLowerCase().trim();
+
+  for (const [group, items] of Object.entries(USE_CASES)) {
+    const el = document.getElementById('grid-' + group);
+    if (!el) continue;
+
+    const visible = items.filter(item => {
+      if (item.advanced && !advMode) return false;
+      if (!q) return true;
+      return (item.label + ' ' + item.desc + ' ' + item.tags.join(' ')).toLowerCase().includes(q);
+    });
+
+    const section = el.closest('.usecase-section');
+    section.style.display = visible.length ? '' : 'none';
+
+    el.innerHTML = visible.map(item => `
+      <a class="usecase-card" href="${item.href}">
+        <div class="usecase-card-icon" style="background:${item.iconBg}">${item.icon}</div>
+        <div class="usecase-card-label">${item.label}</div>
+        <div class="usecase-card-desc">${item.desc}</div>
+        <div class="usecase-card-time">⏱ ${item.time}${item.advanced ? ' <span class="badge badge-purple" style="margin-left:4px;font-size:10px">Advanced</span>' : ''}</div>
+      </a>`).join('');
+  }
+}
+
+function renderRecent() {
+  const el = document.getElementById('recent-list');
+  el.innerHTML = RECENT_ITEMS.map(item => `
+    <a class="recent-item" href="${item.href}">
+      <div class="recent-item-icon" style="background:${item.iconBg}">${item.icon}</div>
+      <div class="recent-item-body">
+        <div class="recent-item-title">${item.title}</div>
+        <div class="recent-item-meta">${item.type} · ${item.meta}</div>
+      </div>
+      <div class="recent-item-right">
+        <span class="badge ${item.badgeClass}">${item.badge}</span>
+      </div>
+    </a>`).join('');
+}
+
+let searchTimeout;
+function filterUseCases(val) {
+  clearTimeout(searchTimeout);
+  searchTimeout = setTimeout(() => renderUseCases(val), 150);
+}
+
+// ── BOOT ────────────────────────────────────────────────────────────────
+renderUseCases();
+renderRecent();
+</script>
+</body>
+</html>

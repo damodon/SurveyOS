@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SurveyOS — New Campaign</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=DM+Mono:wght@400;500&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,600;1,9..144,300&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+  .wizard-wrap { max-width: 760px; margin: 0 auto; }
+  .step-content { animation: fadeIn .2s ease; }
+
+  /* Audience textarea */
+  .audience-textarea { background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius); padding:14px; width:100%; min-height:120px; resize:vertical; font-family:var(--mono); font-size:12px; color:var(--text2); outline:none; transition:border-color var(--transition); }
+  .audience-textarea:focus { border-color:var(--accent); }
+  .audience-textarea::placeholder { color:var(--text3); }
+
+  /* Email preview */
+  .email-preview { background:#fff; border-radius:12px; overflow:hidden; font-family:-apple-system,sans-serif; color:#333; box-shadow:0 4px 24px rgba(0,0,0,.3); max-width:500px; margin:0 auto; }
+  .email-header-bar { background:#f0f0f0; padding:10px 16px; font-size:11px; color:#888; display:flex; gap:16px; }
+  .email-body { padding:24px; }
+  .email-from { font-size:13px; font-weight:600; color:#333; margin-bottom:4px; }
+  .email-subject { font-size:14px; font-weight:600; color:#111; margin-bottom:20px; }
+  .email-question { font-size:16px; font-weight:500; color:#222; margin-bottom:16px; line-height:1.4; }
+  .email-nps-row { display:flex; gap:3px; margin-bottom:10px; }
+  .email-nps-btn { flex:1; padding:10px 0; border-radius:6px; border:1px solid #ddd; background:#fafafa; color:#555; font-size:12px; font-weight:600; text-align:center; cursor:pointer; transition:background .1s; font-family:monospace; }
+  .email-nps-btn:hover { background:#4f7cff; color:#fff; border-color:#4f7cff; }
+  .email-labels { display:flex; justify-content:space-between; font-size:11px; color:#aaa; }
+  .email-footer-txt { font-size:11px; color:#bbb; text-align:center; border-top:1px solid #eee; padding-top:12px; margin-top:16px; }
+
+  /* Schedule */
+  .schedule-option { border:1px solid var(--border); border-radius:var(--radius); padding:14px 16px; margin-bottom:8px; cursor:pointer; transition:all var(--transition); display:flex; align-items:flex-start; gap:12px; }
+  .schedule-option:hover { border-color:var(--border2); }
+  .schedule-option.selected { border-color:var(--accent); background:rgba(79,124,255,.05); }
+  .schedule-option input[type=radio] { margin-top:2px; accent-color:var(--accent); flex-shrink:0; }
+  .schedule-option-title { font-size:13.5px; font-weight:600; color:var(--text); }
+  .schedule-option-desc  { font-size:12px; color:var(--text3); margin-top:2px; line-height:1.5; }
+
+  /* Review */
+  .review-row { display:flex; align-items:baseline; gap:12px; padding:10px 0; border-bottom:1px solid var(--border); font-size:13px; }
+  .review-row:last-child { border-bottom:none; }
+  .review-lbl { color:var(--text3); min-width:140px; flex-shrink:0; }
+  .review-val { color:var(--text); font-weight:500; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <nav id="nav"></nav>
+
+  <div id="main">
+    <div id="nav-restore-bar" class="nav-restore-bar">
+      <span class="sync-dot"></span>Nav is in a separate window. <a onclick="restoreNavInline()">Restore to this window</a>
+    </div>
+
+    <div id="topbar">
+      <button class="topbar-toggle" onclick="toggleNav()">☰</button>
+      <span class="topbar-title">New Campaign</span>
+      <span class="topbar-subtitle" id="step-label">Step 1 of 6</span>
+      <div class="topbar-right">
+        <button class="btn btn-ghost btn-sm" onclick="saveDraft()">Save draft</button>
+        <a href="campaigns.html" class="btn btn-secondary btn-sm">Cancel</a>
+      </div>
+    </div>
+
+    <div id="content">
+      <div class="wizard-wrap">
+
+        <!-- Step progress -->
+        <div class="wizard-steps" id="wizard-steps"></div>
+
+        <!-- Step panels -->
+        <div id="step-panels"></div>
+
+        <!-- Footer nav -->
+        <div class="wizard-footer">
+          <button class="btn btn-secondary" id="btn-back" onclick="wizardBack()" style="display:none">← Back</button>
+          <div style="flex:1"></div>
+          <button class="btn btn-primary" id="btn-next" onclick="wizardNext()">Continue →</button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="state.js"></script>
+<script src="nav.js"></script>
+<script>
+renderNav('campaign-new');
+SyncBus.postMessage({ type: 'page-active', href: 'campaign-new.html' });
+
+// ── WIZARD STATE ──────────────────────────────────────────────────────────
+const params = new URLSearchParams(window.location.search);
+let campaign = State.get('draftCampaign') || {
+  type: params.get('type') || null,
+  name: '',
+  npsQuestion: 'How likely are you to recommend us to a friend or colleague?',
+  followupPromoter: 'What do you love most about us?',
+  followupPassive: 'What could we do to earn a higher score?',
+  followupDetractor: "We're sorry to hear that. What went wrong?",
+  audienceType: 'all',
+  audienceEmails: '',
+  audienceSize: 4210,
+  cooldownDays: 90,
+  fromName: 'Alex at Acme Corp',
+  subjectLine: 'Quick question, {{first_name}} — 30 seconds',
+  brandColor: '#4f7cff',
+  sendAt: '',
+  recurrence: 'one_time',
+  sendTimeStrategy: 'optimised',
+  reminderEnabled: true,
+  reminderAfterDays: 3,
+  slackNotify: false,
+};
+
+let currentStep = 1;
+const TOTAL_STEPS = 6;
+
+const STEPS = [
+  { label: 'Type',      icon: '1' },
+  { label: 'Survey',    icon: '2' },
+  { label: 'Audience',  icon: '3' },
+  { label: 'Email',     icon: '4' },
+  { label: 'Schedule',  icon: '5' },
+  { label: 'Review',    icon: '6' },
+];
+
+// ── RENDER STEPS HEADER ────────────────────────────────────────────────
+function renderStepsHeader() {
+  const el = document.getElementById('wizard-steps');
+  el.innerHTML = STEPS.map((s, i) => {
+    const num = i + 1;
+    const done = num < currentStep;
+    const active = num === currentStep;
+    return `
+      <div class="wizard-step">
+        <div class="wizard-step-dot${active?' active':''}${done?' done':''}">
+          ${done ? '✓' : num}
+        </div>
+        <span class="wizard-step-label${active?' active':''}">${s.label}</span>
+        ${i < STEPS.length - 1 ? `<div class="wizard-step-line${done?' done':''}"></div>` : ''}
+      </div>`;
+  }).join('');
+
+  document.getElementById('step-label').textContent = `Step ${currentStep} of ${TOTAL_STEPS}`;
+  document.getElementById('btn-back').style.display = currentStep > 1 ? '' : 'none';
+  document.getElementById('btn-next').textContent = currentStep === TOTAL_STEPS ? '🚀 Launch Campaign' : 'Continue →';
+}
+
+// ── RENDER STEP PANELS ─────────────────────────────────────────────────
+function renderStep() {
+  renderStepsHeader();
+  const el = document.getElementById('step-panels');
+
+  if (currentStep === 1) el.innerHTML = renderStep1();
+  else if (currentStep === 2) el.innerHTML = renderStep2();
+  else if (currentStep === 3) el.innerHTML = renderStep3();
+  else if (currentStep === 4) el.innerHTML = renderStep4();
+  else if (currentStep === 5) el.innerHTML = renderStep5();
+  else if (currentStep === 6) el.innerHTML = renderStep6();
+}
+
+function renderStep1() {
+  const types = [
+    { id: 'nps',           icon: '📊', title: 'Relationship NPS',   desc: 'Recurring survey to measure overall loyalty. Ideal for quarterly or annual cadences.' },
+    { id: 'transactional', icon: '⚡', title: 'Transactional NPS',  desc: 'Triggered by a customer event — onboarding completion, renewal, support closure.' },
+    { id: 'csat',          icon: '😊', title: 'CSAT Survey',        desc: 'Measure satisfaction after a specific interaction. Rating scale 1–5.' },
+    { id: 'ces',           icon: '🎯', title: 'Customer Effort Score', desc: 'How easy was it? Great for support and onboarding workflows.' },
+    { id: 'survey',        icon: '📋', title: 'General Survey',     desc: 'A custom survey blast. Choose or build your own form.' },
+  ];
+
+  return `<div class="step-content">
+    <div class="section-header mb-16">
+      <div>
+        <div class="section-title">What type of campaign?</div>
+        <div class="section-subtitle">This determines the default survey template and reporting.</div>
+      </div>
+    </div>
+    <div class="type-card-grid">
+      ${types.map(t => `
+        <div class="type-card${campaign.type === t.id ? ' selected' : ''}" onclick="selectCampaignType('${t.id}')">
+          <div class="type-card-icon">${t.icon}</div>
+          <div class="type-card-title">${t.title}</div>
+          <div class="type-card-desc">${t.desc}</div>
+        </div>`).join('')}
+    </div>
+  </div>`;
+}
+
+function renderStep2() {
+  const isNPS = campaign.type === 'nps' || campaign.type === 'transactional';
+  return `<div class="step-content">
+    <div class="section-header mb-16">
+      <div>
+        <div class="section-title">Configure your survey</div>
+        <div class="section-subtitle">Customise the questions that go out to your audience.</div>
+      </div>
+    </div>
+
+    <div class="form-group mb-16">
+      <label class="form-label">Campaign name <span class="text-red">*</span></label>
+      <input class="input" value="${escAttr(campaign.name)}" placeholder="e.g. Q2 2026 Relationship NPS" oninput="campaign.name=this.value">
+    </div>
+
+    ${isNPS ? `
+    <div class="card mb-16">
+      <div class="card-header">
+        <div class="card-title">NPS Question</div>
+      </div>
+      <div class="form-group mb-12">
+        <label class="form-label">Main question</label>
+        <input class="input" value="${escAttr(campaign.npsQuestion)}" oninput="campaign.npsQuestion=this.value">
+        <div class="form-hint">Displays inline in the email above the 0–10 scale.</div>
+      </div>
+      <div class="divider"></div>
+      <div class="section-title mb-8" style="font-size:13px">Follow-up questions</div>
+      <div class="form-group mb-8">
+        <label class="form-label" style="color:var(--accent3)">Promoter (9–10)</label>
+        <input class="input" value="${escAttr(campaign.followupPromoter)}" oninput="campaign.followupPromoter=this.value">
+      </div>
+      <div class="form-group mb-8">
+        <label class="form-label" style="color:var(--warn)">Passive (7–8)</label>
+        <input class="input" value="${escAttr(campaign.followupPassive)}" oninput="campaign.followupPassive=this.value">
+      </div>
+      <div class="form-group">
+        <label class="form-label" style="color:var(--danger)">Detractor (0–6)</label>
+        <input class="input" value="${escAttr(campaign.followupDetractor)}" oninput="campaign.followupDetractor=this.value">
+      </div>
+    </div>` : `
+    <div class="card mb-16">
+      <div class="card-header"><div class="card-title">Select Form</div></div>
+      <div class="empty-state" style="padding:24px">
+        <div style="font-size:20px;margin-bottom:8px">◧</div>
+        <div class="empty-title" style="font-size:13px">No forms yet</div>
+        <a href="form-builder.html" class="btn btn-secondary btn-sm mt-8">Create a form</a>
+      </div>
+    </div>`}
+  </div>`;
+}
+
+function renderStep3() {
+  const audienceOptions = [
+    { id: 'all',    label: 'All customers',      desc: '4,210 contacts · Respects cooldown & unsubscribes' },
+    { id: 'enterprise', label: 'Enterprise tier',    desc: '1,840 contacts' },
+    { id: 'smb',    label: 'SMB tier',           desc: '1,920 contacts' },
+    { id: 'custom', label: 'Custom list',        desc: 'Paste emails or upload CSV' },
+  ];
+
+  return `<div class="step-content">
+    <div class="section-header mb-16">
+      <div>
+        <div class="section-title">Who receives this campaign?</div>
+        <div class="section-subtitle">Choose a segment or upload a custom contact list.</div>
+      </div>
+    </div>
+
+    <div class="mb-16">
+      ${audienceOptions.map(a => `
+        <div class="schedule-option${campaign.audienceType === a.id ? ' selected' : ''}" onclick="selectAudience('${a.id}')">
+          <input type="radio" name="audience" ${campaign.audienceType === a.id ? 'checked' : ''}>
+          <div>
+            <div class="schedule-option-title">${a.label}</div>
+            <div class="schedule-option-desc">${a.desc}</div>
+          </div>
+        </div>`).join('')}
+    </div>
+
+    ${campaign.audienceType === 'custom' ? `
+    <div class="form-group mb-16">
+      <label class="form-label">Paste email addresses (one per line or comma-separated)</label>
+      <textarea class="audience-textarea" placeholder="alex@company.com&#10;jane@example.com&#10;…" oninput="campaign.audienceEmails=this.value">${escHtml(campaign.audienceEmails||'')}</textarea>
+      <div class="form-hint" id="email-count">${countEmails(campaign.audienceEmails)} contacts detected</div>
+    </div>` : ''}
+
+    <div class="card">
+      <div class="card-title mb-8">Fatigue & compliance controls</div>
+      <div class="form-row mb-8">
+        <div class="form-group">
+          <label class="form-label">Survey cooldown</label>
+          <select class="select" onchange="campaign.cooldownDays=+this.value">
+            ${[30,60,90,120,180].map(d => `<option value="${d}"${campaign.cooldownDays===d?' selected':''}>${d} days</option>`).join('')}
+          </select>
+          <div class="form-hint">Min days between surveys per contact</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Max sends per contact</label>
+          <select class="select">
+            <option>1</option><option>2</option><option>Unlimited</option>
+          </select>
+        </div>
+      </div>
+      <label class="toggle-wrap">
+        <div class="toggle on"></div>
+        <span class="toggle-label" style="font-size:12px">Honour global unsubscribes</span>
+      </label>
+    </div>
+  </div>`;
+}
+
+function renderStep4() {
+  const accentColor = campaign.brandColor || '#4f7cff';
+  return `<div class="step-content">
+    <div class="section-header mb-16">
+      <div>
+        <div class="section-title">Design your email</div>
+        <div class="section-subtitle">Customise the email that goes out to respondents.</div>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start">
+      <div>
+        <div class="form-group mb-12">
+          <label class="form-label">From name</label>
+          <input class="input" value="${escAttr(campaign.fromName)}" oninput="campaign.fromName=this.value;updatePreview()" placeholder="Alex at Acme Corp">
+        </div>
+        <div class="form-group mb-12">
+          <label class="form-label">Subject line</label>
+          <input class="input" value="${escAttr(campaign.subjectLine)}" oninput="campaign.subjectLine=this.value;updatePreview()" placeholder="Quick question, {{first_name}} — 30 seconds">
+          <div class="form-hint">Use {{first_name}}, {{company}}, {{product}} for personalisation</div>
+        </div>
+        <div class="form-group mb-12">
+          <label class="form-label">Brand colour</label>
+          <div style="display:flex;gap:8px;align-items:center">
+            <input type="color" value="${escAttr(accentColor)}" style="width:40px;height:36px;border:1px solid var(--border);border-radius:6px;background:var(--surface2);cursor:pointer;padding:2px" oninput="campaign.brandColor=this.value;updatePreview()">
+            <input class="input" value="${escAttr(accentColor)}" style="font-family:var(--mono);font-size:13px" oninput="campaign.brandColor=this.value;updatePreview()">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Custom send domain (optional)</label>
+          <input class="input" value="" placeholder="surveys.yourcompany.com">
+          <div class="form-hint">Requires CNAME DNS setup. Leave blank to use SurveyOS default.</div>
+        </div>
+        <label class="toggle-wrap mt-8">
+          <div class="toggle on"></div>
+          <span class="toggle-label" style="font-size:12px">Enable AMP for Email (inline NPS scale)</span>
+        </label>
+      </div>
+
+      <div>
+        <div class="form-label mb-8">Preview</div>
+        <div class="email-preview" id="email-preview-box">
+          ${buildEmailPreview()}
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function buildEmailPreview() {
+  const color = campaign.brandColor || '#4f7cff';
+  const from = campaign.fromName || 'Alex at Acme Corp';
+  const subject = (campaign.subjectLine || 'Quick question').replace('{{first_name}}', 'Alex');
+  const q = campaign.npsQuestion || 'How likely are you to recommend us to a friend or colleague?';
+
+  return `
+    <div class="email-header-bar">
+      <span>To: alex@example.com</span>
+      <span>From: ${escHtml(from)}</span>
+    </div>
+    <div class="email-body">
+      <div class="email-from" style="color:${escAttr(color)};font-size:18px;font-weight:700;margin-bottom:8px">●</div>
+      <div class="email-subject">${escHtml(subject)}</div>
+      <div class="email-question">${escHtml(q)}</div>
+      <div class="email-nps-row">
+        ${[0,1,2,3,4,5,6,7,8,9,10].map(n => `<div class="email-nps-btn" style="background:${n>=9?color:n>=7?'#fafafa':'#fafafa'}">${n}</div>`).join('')}
+      </div>
+      <div class="email-labels"><span>Not at all likely</span><span>Extremely likely</span></div>
+      <div class="email-footer-txt">
+        You received this because you're a customer of Acme Corp.<br>
+        <a href="#" style="color:#999">Unsubscribe</a>
+      </div>
+    </div>`;
+}
+
+function updatePreview() {
+  const box = document.getElementById('email-preview-box');
+  if (box) box.innerHTML = buildEmailPreview();
+}
+
+function renderStep5() {
+  return `<div class="step-content">
+    <div class="section-header mb-16">
+      <div>
+        <div class="section-title">When should this go out?</div>
+        <div class="section-subtitle">Schedule your send time and set up any recurring cadence.</div>
+      </div>
+    </div>
+
+    <div class="mb-16">
+      <div class="schedule-option${campaign.recurrence==='one_time'?' selected':''}" onclick="selectRecurrence('one_time')">
+        <input type="radio" name="recurrence" ${campaign.recurrence==='one_time'?'checked':''}>
+        <div>
+          <div class="schedule-option-title">One-time send</div>
+          <div class="schedule-option-desc">Send once on a specific date and time.</div>
+        </div>
+      </div>
+      <div class="schedule-option${campaign.recurrence==='quarterly'?' selected':''}" onclick="selectRecurrence('quarterly')">
+        <input type="radio" name="recurrence" ${campaign.recurrence==='quarterly'?'checked':''}>
+        <div>
+          <div class="schedule-option-title">Quarterly</div>
+          <div class="schedule-option-desc">Automatically re-sends every 90 days to eligible contacts.</div>
+        </div>
+      </div>
+      <div class="schedule-option${campaign.recurrence==='monthly'?' selected':''}" onclick="selectRecurrence('monthly')">
+        <input type="radio" name="recurrence" ${campaign.recurrence==='monthly'?'checked':''}>
+        <div>
+          <div class="schedule-option-title">Monthly</div>
+          <div class="schedule-option-desc">Re-sends every 30 days. Respects the cooldown period.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card mb-16">
+      <div class="card-title mb-12">Send time</div>
+      <div class="form-row mb-12">
+        <div class="form-group">
+          <label class="form-label">Send date</label>
+          <input class="input" type="date" value="${escAttr(campaign.sendAt || '')}" oninput="campaign.sendAt=this.value">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Send time</label>
+          <select class="select">
+            ${['06:00','07:00','08:00','09:00','10:00','11:00','12:00','14:00','16:00'].map(t => `<option${t==='09:00'?' selected':''}>${t}</option>`).join('')}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Timezone</label>
+          <select class="select">
+            <option>Recipient's local time</option>
+            <option>UTC</option>
+            <option>US/Eastern</option>
+            <option>US/Pacific</option>
+            <option>Europe/London</option>
+          </select>
+        </div>
+      </div>
+      <label class="toggle-wrap">
+        <div class="toggle on"></div>
+        <span class="toggle-label" style="font-size:12px">Use AI-optimised send time (based on recipient open history)</span>
+      </label>
+    </div>
+
+    <div class="card">
+      <div class="card-title mb-12">Follow-ups & automation</div>
+      <label class="toggle-wrap mb-12">
+        <div class="toggle${campaign.reminderEnabled?' on':''}" onclick="campaign.reminderEnabled=!campaign.reminderEnabled"></div>
+        <span class="toggle-label" style="font-size:12px">Send a reminder to non-responders after
+          <select class="select" style="width:80px;display:inline-block;margin:0 4px;padding:3px 8px" onchange="campaign.reminderAfterDays=+this.value">
+            ${[2,3,5,7].map(d=>`<option${campaign.reminderAfterDays===d?' selected':''}>${d}</option>`).join('')}
+          </select>days</span>
+      </label>
+      <label class="toggle-wrap mb-8">
+        <div class="toggle${campaign.slackNotify?' on':''}" onclick="campaign.slackNotify=!campaign.slackNotify"></div>
+        <span class="toggle-label" style="font-size:12px">Notify Slack on new Detractor responses</span>
+      </label>
+      <label class="toggle-wrap">
+        <div class="toggle on"></div>
+        <span class="toggle-label" style="font-size:12px">Create Salesforce case for Detractors (score ≤ 4)</span>
+      </label>
+    </div>
+  </div>`;
+}
+
+function renderStep6() {
+  const audienceLabel = {
+    all: 'All customers (4,210)',
+    enterprise: 'Enterprise tier (1,840)',
+    smb: 'SMB tier (1,920)',
+    custom: countEmails(campaign.audienceEmails) + ' custom contacts',
+  }[campaign.audienceType] || campaign.audienceType;
+
+  const recurrenceLabel = { one_time: 'One-time', quarterly: 'Quarterly', monthly: 'Monthly' }[campaign.recurrence] || campaign.recurrence;
+  const typeLabel = { nps:'Relationship NPS', transactional:'Transactional NPS', csat:'CSAT', ces:'CES', survey:'General Survey' }[campaign.type] || campaign.type;
+
+  return `<div class="step-content">
+    <div class="section-header mb-16">
+      <div>
+        <div class="section-title">Review & launch</div>
+        <div class="section-subtitle">Check everything looks right before sending.</div>
+      </div>
+    </div>
+
+    <div class="card mb-16">
+      <div class="card-title mb-12">Campaign summary</div>
+      <div class="review-row"><span class="review-lbl">Campaign name</span><span class="review-val">${escHtml(campaign.name || '(unnamed)')}</span></div>
+      <div class="review-row"><span class="review-lbl">Type</span><span class="review-val">${escHtml(typeLabel)}</span></div>
+      <div class="review-row"><span class="review-lbl">Audience</span><span class="review-val">${escHtml(audienceLabel)}</span></div>
+      <div class="review-row"><span class="review-lbl">Cadence</span><span class="review-val">${escHtml(recurrenceLabel)}</span></div>
+      <div class="review-row"><span class="review-lbl">From</span><span class="review-val">${escHtml(campaign.fromName || '—')}</span></div>
+      <div class="review-row"><span class="review-lbl">Subject line</span><span class="review-val">${escHtml(campaign.subjectLine || '—')}</span></div>
+      <div class="review-row"><span class="review-lbl">Send time</span><span class="review-val">${campaign.sendAt ? escHtml(campaign.sendAt) + ' · 09:00 recipient local time' : 'Not yet set'}</span></div>
+      <div class="review-row"><span class="review-lbl">Reminder</span><span class="review-val">${campaign.reminderEnabled ? `Yes, after ${campaign.reminderAfterDays} days` : 'No'}</span></div>
+    </div>
+
+    <div class="card" style="border-color:rgba(0,212,170,.25);background:rgba(0,212,170,.04)">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+        <span style="font-size:20px">✅</span>
+        <span class="card-title">Ready to launch</span>
+      </div>
+      <p style="font-size:13px;color:var(--text3);line-height:1.6">
+        Clicking <strong style="color:var(--text)">Launch Campaign</strong> will schedule your emails for delivery. You can pause or stop the campaign at any time from the Campaigns page.
+      </p>
+    </div>
+  </div>`;
+}
+
+// ── WIZARD ACTIONS ─────────────────────────────────────────────────────
+function wizardNext() {
+  if (currentStep === 1 && !campaign.type) {
+    alert('Please select a campaign type to continue.');
+    return;
+  }
+  if (currentStep === TOTAL_STEPS) {
+    launchCampaign();
+    return;
+  }
+  currentStep = Math.min(TOTAL_STEPS, currentStep + 1);
+  renderStep();
+  window.scrollTo(0, 0);
+}
+
+function wizardBack() {
+  currentStep = Math.max(1, currentStep - 1);
+  renderStep();
+  window.scrollTo(0, 0);
+}
+
+function selectCampaignType(type) {
+  campaign.type = type;
+  renderStep();
+}
+
+function selectAudience(type) {
+  campaign.audienceType = type;
+  renderStep();
+}
+
+function selectRecurrence(r) {
+  campaign.recurrence = r;
+  renderStep();
+}
+
+function saveDraft() {
+  State.set('draftCampaign', campaign);
+  const btn = document.getElementById('btn-next');
+  const orig = btn.textContent;
+  btn.textContent = '✓ Saved';
+  btn.style.background = 'var(--accent3)';
+  setTimeout(() => { btn.textContent = orig; btn.style.background = ''; }, 1500);
+}
+
+function launchCampaign() {
+  State.remove('draftCampaign');
+  // In a real app, POST to API. Here we just navigate back.
+  alert('Campaign launched! 🚀\n\nIn the full application, this would send to your delivery infrastructure.');
+  window.location.href = 'campaigns.html';
+}
+
+function countEmails(str) {
+  if (!str) return 0;
+  return str.split(/[\n,]+/).map(s => s.trim()).filter(s => s.includes('@')).length;
+}
+
+function escHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function escAttr(s) { return String(s).replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+
+// ── BOOT ──────────────────────────────────────────────────────────────
+renderStep();
+</script>
+</body>
+</html>

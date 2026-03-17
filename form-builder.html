@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SurveyOS — Form Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=DM+Mono:wght@400;500&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,600;1,9..144,300&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- Nav is hidden by default in builder — full screen for working -->
+  <nav id="nav" class="hidden"></nav>
+
+  <div id="main">
+    <div id="nav-restore-bar" class="nav-restore-bar">
+      <span class="sync-dot"></span>Nav is in a separate window. <a onclick="restoreNavInline()">Restore to this window</a>
+    </div>
+
+    <!-- Builder topbar (replaces standard topbar) -->
+    <div class="builder-topbar">
+      <a href="index.html" class="btn btn-ghost btn-sm" style="padding:5px 10px;font-size:13px">← Home</a>
+      <div style="width:1px;height:20px;background:var(--border);margin:0 4px"></div>
+      <input id="form-title" class="builder-topbar-title" type="text" value="Untitled Form" oninput="FB.setTitle(this.value)">
+      <span class="builder-status" id="save-status">Unsaved</span>
+      <div style="flex:1"></div>
+      <span class="builder-q-count" id="fb-q-count"></span>
+      <button class="btn btn-ghost btn-sm" id="adv-mode-btn" onclick="toggleAdvMode()" title="Toggle advanced options">Advanced</button>
+      <button class="btn btn-secondary btn-sm" onclick="FB.openPreview()">Preview</button>
+      <button class="btn btn-primary btn-sm" onclick="FB.save()">Save</button>
+    </div>
+
+    <!-- Three-panel layout -->
+    <div class="fb-layout">
+
+      <!-- LEFT: Question palette + Structure -->
+      <div class="fb-left">
+        <div class="fb-left-tabs">
+          <div class="fb-left-tab active" id="ltab-add" onclick="switchLeftTab('add')">Add</div>
+          <div class="fb-left-tab" id="ltab-structure" onclick="switchLeftTab('structure')">Structure</div>
+        </div>
+        <div class="fb-left-scroll" id="left-panel-add"><!-- filled by JS --></div>
+        <div class="fb-left-scroll" id="left-panel-structure" style="display:none"><!-- filled by JS --></div>
+      </div>
+
+      <!-- CENTER: Canvas -->
+      <div class="fb-center" id="fb-center">
+        <div class="fb-canvas" id="fb-canvas"></div>
+      </div>
+
+      <!-- RIGHT: Properties / Logic / Settings -->
+      <div class="fb-right">
+        <div class="fb-right-tabs" id="fb-right-tabs">
+          <div class="fb-right-tab active" onclick="FB.setRightTab('question', this)">Question</div>
+          <div class="fb-right-tab" onclick="FB.setRightTab('logic', this)">Logic</div>
+          <div class="fb-right-tab" onclick="FB.setRightTab('settings', this)">Settings</div>
+        </div>
+        <div class="fb-right-body" id="fb-right-body">
+          <div class="fb-no-selection">
+            <div style="font-size:28px;margin-bottom:8px">←</div>
+            <p>Click any question on the canvas to edit its properties here.</p>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /fb-layout -->
+
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<!-- Preview Modal -->
+<div class="preview-overlay" id="preview-overlay" onclick="if(event.target===this)FB.closePreview()">
+  <div class="preview-modal">
+    <div class="preview-modal-header">
+      <span style="font-size:13px;font-weight:600;color:var(--text)">Preview</span>
+      <div style="margin-left:12px;display:flex;gap:6px">
+        <span class="preview-mode-tab active" onclick="FB.setPreviewMode('single',this)">All questions</span>
+        <span class="preview-mode-tab" onclick="FB.setPreviewMode('multi',this)">Multi-page</span>
+        <span class="preview-mode-tab" onclick="FB.setPreviewMode('conv',this)">Conversational</span>
+      </div>
+      <button class="btn btn-ghost btn-sm btn-icon" style="margin-left:auto" onclick="FB.closePreview()">✕</button>
+    </div>
+    <div class="prev-progress" id="prev-progress-bar" style="display:none">
+      <div class="prev-progress-fill" id="prev-progress-fill" style="width:0%"></div>
+    </div>
+    <div class="preview-body" id="preview-body"></div>
+  </div>
+</div>
+
+<script src="state.js"></script>
+<script src="nav.js"></script>
+<script src="form-builder.js"></script>
+<script>
+  // Boot
+  renderNav('form-builder');
+  SyncBus.postMessage({ type: 'page-active', href: 'form-builder.html' });
+
+  // Builder starts with nav hidden for more working space
+  // User can toggle it with popout button that appears in topbar → nav
+  const _nav = document.getElementById('nav');
+  if (_nav) _nav.classList.remove('hidden'); // show it initially
+
+  let advMode = State.get('advMode', false);
+  updateAdvModeUI();
+
+  function toggleAdvMode() {
+    advMode = !advMode;
+    State.set('advMode', advMode);
+    updateAdvModeUI();
+    FB.render();
+    FB.renderRightPanel();
+  }
+
+  function updateAdvModeUI() {
+    const btn = document.getElementById('adv-mode-btn');
+    if (!btn) return;
+    if (advMode) {
+      btn.textContent = 'Simple';
+      btn.style.cssText = 'background:rgba(124,92,252,.15);border-color:rgba(124,92,252,.4);color:var(--accent2)';
+    } else {
+      btn.textContent = 'Advanced';
+      btn.style.cssText = '';
+    }
+  }
+
+  function switchLeftTab(tab) {
+    document.getElementById('ltab-add').classList.toggle('active', tab === 'add');
+    document.getElementById('ltab-structure').classList.toggle('active', tab === 'structure');
+    document.getElementById('left-panel-add').style.display = tab === 'add' ? '' : 'none';
+    document.getElementById('left-panel-structure').style.display = tab === 'structure' ? '' : 'none';
+    if (tab === 'structure') FB.renderStructurePanel();
+  }
+
+  // Load form from state or init default
+  const savedForm = State.get('currentForm');
+  FB.init(savedForm);
+</script>
+</body>
+</html>
