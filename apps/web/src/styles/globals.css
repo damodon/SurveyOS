@@ -1,0 +1,43 @@
+/* ─────────────────────────────────────────────────────────────────────────
+   SurveyOS — Global Design System
+   ───────────────────────────────────────────────────────────────────────── */
+:root {
+  --bg:         #0d0f14;
+  --surface:    #13161e;
+  --surface2:   #1a1e28;
+  --surface3:   #222636;
+  --border:     #2a2f3f;
+  --border2:    #353a4e;
+  --text:       #e8eaf0;
+  --text2:      #9ba3b8;
+  --text3:      #5a6278;
+  --accent:     #4f7cff;
+  --accent2:    #7c5cfc;
+  --accent3:    #00d4aa;
+  --warn:       #ff9f4a;
+  --danger:     #ff5c6a;
+  --radius:     10px;
+  --radius-sm:  6px;
+  --nav-w:      220px;
+  --transition: 0.18s cubic-bezier(.4,0,.2,1);
+  --font:       'DM Sans', sans-serif;
+  --mono:       'DM Mono', monospace;
+  --display:    'Fraunces', serif;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body, #root { height: 100%; }
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow: hidden;
+}
+a { color: inherit; text-decoration: none; }
+button { font-family: var(--font); }
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+input[type=range] { accent-color: var(--accent); }
+input[type=checkbox], input[type=radio] { accent-color: var(--accent); }

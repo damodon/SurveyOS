@@ -1,0 +1,93 @@
+.page { max-width: 1100px; margin: 0 auto; }
+
+.header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 28px; }
+.heading { font-size: 22px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+.sub { font-size: 14px; color: var(--text2); }
+
+.createCard {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 20px;
+  margin-bottom: 20px;
+}
+.createForm { display: flex; align-items: center; gap: 10px; }
+
+.input {
+  flex: 1;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 14px;
+  padding: 9px 12px;
+  outline: none;
+}
+.input:focus { border-color: var(--accent); }
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: border-color var(--transition);
+}
+.card:hover { border-color: var(--border2); }
+
+.cardHeader { display: flex; align-items: center; justify-content: space-between; }
+.cardIcon { font-size: 18px; color: var(--text3); }
+.cardStatus { font-size: 11px; font-weight: 500; text-transform: capitalize; }
+.cardTitle { font-size: 15px; font-weight: 500; color: var(--text); }
+.cardDesc { font-size: 13px; color: var(--text2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cardMeta { display: flex; gap: 12px; font-size: 12px; color: var(--text3); margin-top: 4px; }
+.cardActions { display: flex; gap: 8px; margin-top: 8px; }
+
+.btnPrimary {
+  background: var(--accent); color: #fff; border: none; border-radius: var(--radius-sm);
+  font-family: var(--font); font-size: 13px; font-weight: 500;
+  padding: 8px 16px; cursor: pointer; transition: opacity var(--transition);
+}
+.btnPrimary:hover:not(:disabled) { opacity: 0.88; }
+.btnPrimary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.btnGhost {
+  background: transparent; color: var(--text2); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); font-family: var(--font); font-size: 13px;
+  padding: 8px 16px; cursor: pointer; transition: all var(--transition);
+}
+.btnGhost:hover { border-color: var(--border2); color: var(--text); }
+
+.btnDanger {
+  background: var(--danger); color: #fff; border: none; border-radius: var(--radius-sm);
+  font-family: var(--font); font-size: 13px; font-weight: 500;
+  padding: 8px 16px; cursor: pointer;
+}
+
+.empty { padding: 40px; text-align: center; color: var(--text3); }
+
+.emptyState { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 80px 20px; }
+.emptyIcon { font-size: 40px; color: var(--text3); }
+.emptyTitle { font-size: 16px; font-weight: 500; color: var(--text2); }
+.emptySub { font-size: 13px; color: var(--text3); }
+
+.overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,.6);
+  display: flex; align-items: center; justify-content: center; z-index: 100;
+}
+.dialog {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 28px 32px; max-width: 360px; width: 100%;
+}
+.dialogTitle { font-size: 16px; font-weight: 600; color: var(--text); margin-bottom: 8px; }
+.dialogSub { font-size: 13px; color: var(--text2); margin-bottom: 20px; }
+.dialogActions { display: flex; gap: 10px; }

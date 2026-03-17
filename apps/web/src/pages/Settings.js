@@ -1,0 +1,7 @@
+import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+import { useAuth } from '../hooks/useAuth.js';
+import styles from './Settings.module.css';
+export default function Settings() {
+    const { user } = useAuth();
+    return (_jsxs("div", { className: styles.page, children: [_jsx("h1", { className: styles.heading, children: "Settings" }), _jsxs("section", { className: styles.section, children: [_jsx("h2", { className: styles.sectionTitle, children: "Account" }), _jsxs("div", { className: styles.card, children: [_jsxs("div", { className: styles.row, children: [_jsx("span", { className: styles.rowLabel, children: "Name" }), _jsx("span", { className: styles.rowValue, children: user?.name })] }), _jsxs("div", { className: styles.row, children: [_jsx("span", { className: styles.rowLabel, children: "Email" }), _jsx("span", { className: styles.rowValue, children: user?.email })] }), _jsxs("div", { className: styles.row, children: [_jsx("span", { className: styles.rowLabel, children: "Role" }), _jsx("span", { className: styles.rowValue, children: user?.role })] })] })] }), _jsxs("section", { className: styles.section, children: [_jsx("h2", { className: styles.sectionTitle, children: "Workspace" }), _jsx("div", { className: styles.card, children: _jsxs("div", { className: styles.row, children: [_jsx("span", { className: styles.rowLabel, children: "Plan" }), _jsx("span", { className: styles.rowValue, children: "Free" })] }) })] })] }));
+}
